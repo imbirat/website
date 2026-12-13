@@ -12,6 +12,13 @@
 
 const env = process.env;
 
+/** Vercel's VERCEL_PROJECT_PRODUCTION_URL is a host name, not a full URL. */
+function normaliseSiteUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "http://localhost:3000";
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 export const siteConfig = {
   name: "Flux Code",
   tagline: "An AI coding agent built for your desktop.",
@@ -25,7 +32,9 @@ export const siteConfig = {
    * social metadata. NEXT_PUBLIC_SITE_URL wins, then the URL Vercel injects
    * automatically (VERCEL_PROJECT_PRODUCTION_URL).
    */
-  url: env.NEXT_PUBLIC_SITE_URL ?? env.VERCEL_PROJECT_PRODUCTION_URL ?? "http://localhost:3000",
+  url: normaliseSiteUrl(
+    env.NEXT_PUBLIC_SITE_URL ?? env.VERCEL_PROJECT_PRODUCTION_URL ?? "http://localhost:3000",
+  ),
 
   github: {
     /** User or organisation that owns the releases repository. */
@@ -81,5 +90,22 @@ export const siteConfig = {
     lastUpdated: "2026-12-13",
   },
 } as const;
+
+/** Repository path in owner/repository form, or an empty string until configured. */
+export function getRepoPath(): string {
+  const { owner, repo } = siteConfig.github;
+  return owner && repo ? `${owner}/${repo}` : "";
+}
+
+/** Public GitHub repository URL, or an empty string until configured. */
+export function getRepoUrl(): string {
+  const path = getRepoPath();
+  return path ? `https://github.com/${path}` : "";
+}
+
+/** True only when downloads are enabled and a valid source can be resolved. */
+export const isDownloadLive = Boolean(
+  siteConfig.download.available && (siteConfig.download.url || getRepoPath()),
+);
 
 export default siteConfig;
