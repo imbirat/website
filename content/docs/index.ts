@@ -51,7 +51,7 @@ function excerpt(text: string): string {
     if (out.join(" ").length + word.length + 1 > 150) break;
     out.push(word);
   }
-  return `${out.join(" ")}\u2026`;
+  return `${out.join(" ")}…`;
 }
 
 /** One entry per guide and per section; searched on the client. */

@@ -1,76 +1,55 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
-
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { socialImage } from "@/lib/metadata";
-import { siteConfig } from "@/site.config";
-
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
+import { cn } from "@/lib/utils";
+import { githubRepoUrl, downloadUrl, siteUrl } from "@/lib/site";
+import { homeMetadata, jsonLd } from "@/lib/seo";
+import siteConfig from "@/site.config";
+import { SiteNav } from "@/components/layout/site-nav";
+import { SiteFooter } from "@/components/layout/footer";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: "Flux Code — Your AI coding agent, on your desktop",
-    template: "%s — Flux Code",
-  },
-  description: siteConfig.description,
+  ...homeMetadata,
+  metadataBase: new URL(siteUrl),
   applicationName: siteConfig.name,
-  authors: [{ name: siteConfig.name }],
-  creator: siteConfig.name,
-  publisher: siteConfig.name,
-  icons: {
-    icon: [{ url: "/flux-code.svg", type: "image/svg+xml" }],
-    shortcut: "/flux-code.svg",
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "/home",
-    siteName: siteConfig.name,
-    title: "Flux Code — Your AI coding agent, on your desktop",
-    description: siteConfig.description,
-    images: [socialImage],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Flux Code — Your AI coding agent, on your desktop",
-    description: siteConfig.description,
-    images: [socialImage],
+  category: "technology",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050506",
+  themeColor: "#000000",
   colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+/** Site-wide structured data. Page-specific graphs are added by each page. */
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.name,
+    url: siteUrl,
+    description: siteConfig.description,
+    inLanguage: "en",
+  },
+];
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${plexMono.variable}`}>
-      <body>
+    <html lang="en" className={cn(GeistSans.variable, GeistMono.variable)}>
+      <body className="flex min-h-dvh flex-col">
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="site-main" tabIndex={-1}>
+        <SiteNav githubUrl={githubRepoUrl} downloadHref={downloadUrl} />
+        <main id="main" className="flex-1">
           {children}
         </main>
         <SiteFooter />

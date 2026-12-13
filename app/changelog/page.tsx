@@ -1,163 +1,43 @@
 import type { Metadata } from "next";
+import { ExternalLink } from "lucide-react";
+import { githubReleasesUrl } from "@/lib/site";
+import { getReleases } from "@/lib/releases";
+import { createMetadata } from "@/lib/seo";
+import { ButtonLink } from "@/components/ui/button";
+import { Container } from "@/components/ui/section";
+import { PageHeader } from "@/components/ui/page-header";
+import { ReleaseList, ReleasesEmpty } from "@/components/changelog/release-list";
 
-import { BetaBadge } from "@/components/beta-badge";
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  ChevronDownIcon,
-  TerminalIcon,
-} from "@/components/icons";
-import { getChangelog } from "@/lib/github";
-import { pageMetadata } from "@/lib/metadata";
-import { getRepoUrl } from "@/site.config";
+/*
+ * The page follows the cache lifetime of the GitHub request in
+ * lib/releases.ts: that request sets how often this route revalidates.
+ */
 
-export const revalidate = 3600;
-
-export const metadata: Metadata = pageMetadata({
-  title: "Changelog",
-  description:
-    "Release notes and recent commits for Flux Code, newest first.",
+export const metadata: Metadata = createMetadata({
+  title: "Changelog — Flux Code",
+  description: "Every Flux Code release with its notes, taken directly from GitHub Releases.",
   path: "/changelog",
 });
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatDate(value: string): { label: string; dateTime?: string } {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return { label: "Unknown date" };
-  }
-
-  return {
-    label: dateFormatter.format(date),
-    dateTime: date.toISOString(),
-  };
-}
-
-function EmptyReleases() {
-  return (
-    <div className="empty-releases">
-      <TerminalIcon className="empty-releases-icon" />
-      <p>
-        <strong>No releases yet.</strong>
-        The first version is coming soon.
-      </p>
-      <a href="/home" className="text-link">
-        Back to home
-        <ArrowRightIcon />
-      </a>
-    </div>
-  );
-}
-
 export default async function ChangelogPage() {
-  const { entries, source } = await getChangelog();
-  const repoUrl = getRepoUrl();
-  const commitsView = source === "commits";
-
-  const lede = commitsView
-    ? "No releases have been published yet, so this page lists the latest commits on main, newest first. Open an entry to read its message."
-    : source === "releases"
-      ? "Every published build, newest first. Open a release to read its full notes."
-      : "Every published build and recent commit will appear here, newest first.";
-
-  const browseLabel = commitsView
-    ? "All commits on GitHub"
-    : "All releases on GitHub";
-  const browseHref = `${repoUrl}/${commitsView ? "commits" : "releases"}`;
+  const { releases, failed } = await getReleases();
 
   return (
-    <div className="shell page">
-      <header className="changelog-lede-row">
-        <div>
-          <h1 className="page-title">Changelog</h1>
-          <p className="page-lede">{lede}</p>
-        </div>
-
-        {repoUrl ? (
-          <a
-            className="text-link"
-            href={browseHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {browseLabel}
-            <ArrowUpRightIcon />
-          </a>
+    <Container className="py-14 sm:py-20 lg:py-24">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <PageHeader
+          eyebrow="Changelog"
+          title="Every release, in one place."
+          description="Release notes come straight from GitHub Releases and are refreshed automatically, newest first."
+        />
+        {githubReleasesUrl ? (
+          <ButtonLink href={githubReleasesUrl} target="_blank" rel="noopener noreferrer" variant="secondary" size="md">
+            Releases on GitHub
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </ButtonLink>
         ) : null}
-      </header>
-
-      {entries.length === 0 ? (
-        <EmptyReleases />
-      ) : (
-        <ol className="release-list">
-          {entries.map((entry) => {
-            const date = formatDate(entry.date);
-            const entryLabel =
-              entry.kind === "commit" ? "commit" : "release";
-
-            return (
-              <li key={entry.id}>
-                <details className="release">
-                  <summary>
-                    <span className="release-version">
-                      {entry.version}
-                      {entry.latest ? (
-                        <span className="latest-badge">
-                          <span className="signal-dot" aria-hidden="true" />
-                          Latest
-                        </span>
-                      ) : null}
-                      {entry.beta ? (
-                        <BetaBadge className="beta-badge-release" />
-                      ) : null}
-                    </span>
-
-                    <time className="release-date" dateTime={date.dateTime}>
-                      {date.label}
-                    </time>
-
-                    <span className="release-title">{entry.title}</span>
-
-                    <span className="release-chevron" aria-hidden="true">
-                      <ChevronDownIcon />
-                    </span>
-                  </summary>
-
-                  <div className="release-body">
-                    {entry.notesHtml ? (
-                      <div
-                        className="release-notes"
-                        dangerouslySetInnerHTML={{ __html: entry.notesHtml }}
-                      />
-                    ) : (
-                      <p className="release-notes">
-                        No additional notes for this {entryLabel}.
-                      </p>
-                    )}
-
-                    <a
-                      className="release-footer-link"
-                      href={entry.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View this {entryLabel} on GitHub
-                      <ArrowUpRightIcon />
-                    </a>
-                  </div>
-                </details>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
+      </div>
+      {releases.length > 0 ? <ReleaseList releases={releases} /> : <ReleasesEmpty failed={failed} />}
+    </Container>
   );
 }

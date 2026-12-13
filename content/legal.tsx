@@ -186,7 +186,7 @@ export const terms: LegalDoc = {
       title: "No warranty",
       body: (
         <p>
-          To the maximum extent permitted by law, Flux Code and this website are provided \u201cas is\u201d and \u201cas available\u201d, without warranties of
+          To the maximum extent permitted by law, Flux Code and this website are provided “as is” and “as available”, without warranties of
           any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement.
         </p>
       ),
